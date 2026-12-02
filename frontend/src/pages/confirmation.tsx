@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import Button from "../components/ui/Button";
 import { ImpactBadge } from "../components/ui/ImpactBadge";
 import type { CartItem } from "../components/detailRestaurant/OrderSummary";
@@ -25,6 +25,16 @@ export function ConfirmacionPage({
     savedCo2Kg?: number | null;
     orderTotals?: OrderConfirmationTotals | null;
   } | null;
+
+  // A confirmation should only be reachable through the completed checkout flow.
+  if (
+    !confirmationState ||
+    !Array.isArray(confirmationState.items) ||
+    confirmationState.items.length === 0
+  ) {
+    return <Navigate to="/carrito" replace />;
+  }
+
   const orderItems = confirmationState?.items ?? items;
   const confirmedCo2Saved =
     typeof confirmationState?.savedCo2Kg === "number" &&

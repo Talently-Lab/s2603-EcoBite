@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import type { CartItem } from "../components/detailRestaurant/OrderSummary";
 import { DeliveryAddressSection } from "../components/checkout/direction";
 import { PaymentMethodSection } from "../components/checkout/method-page";
@@ -9,6 +9,7 @@ import { HeroTitle } from "../components/ui/HeroTitle";
 import { CheckoutConfirmationModal } from "../components/checkout/CheckoutConfirmationModal";
 import { useCart } from "../contexts/CartContext";
 import { getDeliveryCost, type OrderConfirmationTotals } from "../services/orders";
+import { Loader } from "../components/ui/Loader";
 
 interface CheckoutPageProps {
   items: CartItem[];
@@ -16,7 +17,7 @@ interface CheckoutPageProps {
 
 export function CheckoutPage({ items }: CheckoutPageProps) {
   const navigate = useNavigate();
-  const { createOrders } = useCart();
+  const { createOrders, isLoading: isCartLoading } = useCart();
   const [purchasedItems, setPurchasedItems] = useState<CartItem[]>([]);
   const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
@@ -137,6 +138,18 @@ export function CheckoutPage({ items }: CheckoutPageProps) {
         orderTotals: confirmedOrderTotals,
       },
     });
+  }
+
+  if (isCartLoading) {
+    return (
+      <main className="flex min-h-[50vh] items-center justify-center">
+        <Loader label="Cargando tu carrito" />
+      </main>
+    );
+  }
+
+  if (items.length === 0 && !isLoading && !isConfirmationOpen) {
+    return <Navigate to="/carrito" replace />;
   }
 
   return (

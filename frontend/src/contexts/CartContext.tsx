@@ -24,6 +24,7 @@ const USE_API_CART = import.meta.env.VITE_DATA_SOURCE === "api";
 
 interface CartContextValue {
   items: CartItem[];
+  isLoading: boolean;
   error: string | null;
   notice: string | null;
   addToCart: (item: MenuItemData, restaurantId: string, restaurantName: string) => void | Promise<void>;
@@ -159,10 +160,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(USE_API_CART);
   const cartSyncRef = useRef<{ token: string; promise: Promise<CartItem[]> } | null>(null);
 
   useEffect(() => {
-    if (!USE_API_CART || authLoading) return;
+    if (!USE_API_CART) {
+      return;
+    }
+    if (authLoading) return;
 
     if (!token || !isAuthenticated || user?.rol !== "cliente") {
       // Restore guest data when leaving an authenticated customer session.
@@ -170,10 +175,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setItems(readStoredCart(GUEST_CART_STORAGE_KEY));
       setError(null);
       setNotice(null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsLoading(false);
       return;
     }
 
     let isCurrent = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsLoading(true);
     let syncPromise = cartSyncRef.current?.token === token
       ? cartSyncRef.current.promise
       : null;
@@ -225,6 +234,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         }
       })
       .finally(() => {
+        if (isCurrent) setIsLoading(false);
         if (cartSyncRef.current?.promise === syncPromise) {
           cartSyncRef.current = null;
         }
@@ -418,6 +428,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (!authLoading && (!isAuthenticated || user?.rol === "cliente"));
   const value = useMemo(() => ({
     items: canViewCart ? items : [],
+    isLoading,
     error: canViewCart ? error : null,
     notice: canViewCart ? notice : null,
     addToCart,
@@ -427,7 +438,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     clearCart,
     clearNotice,
     createOrders,
-  }), [items, error, notice, canViewCart, addToCart, changeQuantity, removeFromCart, abandonCart, clearCart, clearNotice, createOrders]);
+  }), [items, isLoading, error, notice, canViewCart, addToCart, changeQuantity, removeFromCart, abandonCart, clearCart, clearNotice, createOrders]);
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
